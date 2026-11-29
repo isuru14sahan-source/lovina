@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { CustomerAddress, Order } from '../types';
-import { ShieldCheck, CreditCard, Truck, CheckCircle2, Lock, ArrowLeft, Copy, Package } from 'lucide-react';
+import { ShieldCheck, CreditCard, Truck, CheckCircle2, Lock, ArrowLeft, Copy, Package, FileText, Download } from 'lucide-react';
+import { InvoiceModal } from '../components/common/InvoiceModal';
 
 import { apiService } from '../services/api';
 import { supabaseService } from '../services/supabaseService';
@@ -31,6 +32,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBackToShop, onOrde
   const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
   const [placedOrderNumber, setPlacedOrderNumber] = useState('');
   const [placedTrackingNumber, setPlacedTrackingNumber] = useState('');
+  const [showInvoiceModal, setShowInvoiceModal] = useState(false);
 
   // Scroll to top immediately when Checkout page loads
   React.useEffect(() => {
@@ -234,9 +236,44 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBackToShop, onOrde
           <span>Send Order Summary to WhatsApp (071 287 5731)</span>
         </a>
 
+        {/* Customer Download / Print Official Invoice Receipt */}
+        <button
+          onClick={() => setShowInvoiceModal(true)}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '0.65rem',
+            width: '100%',
+            padding: '1rem',
+            backgroundColor: '#1E1E1E',
+            color: '#D4AF37',
+            border: '1px solid #D4AF37',
+            borderRadius: '8px',
+            fontWeight: 700,
+            fontSize: '0.95rem',
+            cursor: 'pointer',
+            marginBottom: '0.9rem',
+            boxShadow: '0 4px 15px rgba(0, 0, 0, 0.15)',
+            transition: 'all 0.2s ease'
+          }}
+        >
+          <FileText size={18} color="#D4AF37" />
+          <span>Download & Print Official Invoice Receipt</span>
+        </button>
+
         <button onClick={onOrderComplete} className="btn-gold" style={{ width: '100%', padding: '1rem' }}>
           Return to Boutique Shop
         </button>
+
+        {/* Invoice Modal for Customer Download & PDF Printing */}
+        {showInvoiceModal && (finalOrder || placedOrder) && (
+          <InvoiceModal
+            isOpen={showInvoiceModal}
+            onClose={() => setShowInvoiceModal(false)}
+            order={(finalOrder || placedOrder)!}
+          />
+        )}
       </div>
     );
   }

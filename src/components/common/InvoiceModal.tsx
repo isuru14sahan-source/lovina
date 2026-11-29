@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Printer, ShieldCheck, Sparkles } from 'lucide-react';
+import { X, Printer, Download, ShieldCheck, Sparkles } from 'lucide-react';
 import { Order } from '../../types';
 
 interface InvoiceModalProps {
@@ -13,6 +13,45 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, ord
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleDownloadFile = () => {
+    const invoiceEl = document.getElementById('printable-invoice');
+    if (!invoiceEl) return;
+    const content = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Lovina Invoice #${order.orderNumber}</title>
+  <style>
+    body { font-family: 'Helvetica Neue', Arial, sans-serif; background: #FAF7F2; padding: 40px; color: #121212; margin: 0; }
+    .invoice-card { max-width: 680px; margin: 0 auto; background: #fff; padding: 36px; border: 1px solid #D4AF37; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    h1 { font-family: Georgia, serif; color: #121212; margin: 0; }
+    table { width: 100%; border-collapse: collapse; margin-top: 24px; }
+    th { background: #FAF7F2; color: #AA820A; padding: 10px; border-bottom: 1px solid #E8E3D9; text-align: left; }
+    td { padding: 10px; border-bottom: 1px solid #F0ECE1; }
+    .btn-print { margin-bottom: 24px; padding: 10px 20px; background: #121212; color: #D4AF37; border: 1px solid #D4AF37; border-radius: 6px; font-weight: bold; cursor: pointer; }
+    @media print { .btn-print { display: none; } body { padding: 0; background: #fff; } .invoice-card { border: none; box-shadow: none; padding: 0; } }
+  </style>
+</head>
+<body>
+  <div style="text-align: center;">
+    <button class="btn-print" onclick="window.print()">🖨️ Print / Save as PDF</button>
+  </div>
+  <div class="invoice-card">
+    ${invoiceEl.innerHTML}
+  </div>
+</body>
+</html>`;
+    const blob = new Blob([content], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Lovina_Invoice_${order.orderNumber}.html`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -48,7 +87,28 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, ord
           <span style={{ fontSize: '0.8rem', color: '#AA820A', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em' }}>
             Official Sales Invoice Receipt
           </span>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+            <button
+              onClick={handleDownloadFile}
+              style={{
+                padding: '0.4rem 0.85rem',
+                backgroundColor: '#FAF7F2',
+                color: '#AA820A',
+                borderRadius: '4px',
+                fontSize: '0.8rem',
+                fontWeight: 600,
+                border: '1px solid #D4AF37',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                transition: 'all 0.2s ease'
+              }}
+              title="Download standalone invoice file"
+            >
+              <Download size={14} />
+              <span>Download File</span>
+            </button>
             <button
               onClick={handlePrint}
               style={{
@@ -62,13 +122,14 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, ord
                 cursor: 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '0.3rem'
+                gap: '0.35rem'
               }}
+              title="Print or Save as PDF"
             >
               <Printer size={14} />
-              <span>Print Invoice</span>
+              <span>Print / Save PDF</span>
             </button>
-            <button onClick={onClose} style={{ border: 'none', background: 'none', cursor: 'pointer' }}>
+            <button onClick={onClose} style={{ border: 'none', background: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
               <X size={20} color="#121212" />
             </button>
           </div>

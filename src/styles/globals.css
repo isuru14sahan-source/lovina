@@ -431,5 +431,28 @@ img {
   }
 }
 
+/* Print Styles for Official Invoice Receipts */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  #printable-invoice, #printable-invoice * {
+    visibility: visible !important;
+  }
+  #printable-invoice {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 24px !important;
+    background: #FFFFFF !important;
+    color: #121212 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+}
+
+
 
 
