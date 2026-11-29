@@ -130,18 +130,18 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBackToShop, onOrde
       : '• Lovina Luxury Jewellery Piece';
 
     const whatsappMessage = encodeURIComponent(
-      `Hi Lovina! I just placed an order on your website:\n\n` +
+      `💎 *NEW LOVINA LUXURY ORDER* 💎\n\n` +
       `*Order Reference:* #${finalOrder?.orderNumber || placedOrderNumber}\n` +
       `*Tracking ID:* ${finalOrder?.trackingNumber || placedTrackingNumber}\n\n` +
-      `*Items Ordered:*\n` +
+      `🛍️ *Ordered Jewellery Pieces:*\n` +
       `${itemsSummaryText}\n\n` +
-      `*Total Amount:* LKR ${finalTotal.toLocaleString()}\n` +
-      `*Payment Method:* ${finalPayment}\n\n` +
-      `*Customer Details:*\n` +
-      `• Name: ${finalOrder?.shippingAddress.fullName || address.fullName}\n` +
-      `• Phone: ${finalOrder?.shippingAddress.phone || address.phone}\n` +
-      `• Address: ${finalOrder?.shippingAddress.street || address.street}, ${finalOrder?.shippingAddress.city || address.city}\n\n` +
-      `Please confirm my order and courier dispatch!`
+      `💰 *Total Payable:* LKR ${finalTotal.toLocaleString()}\n` +
+      `💳 *Payment Method:* ${finalPayment}\n\n` +
+      `📍 *Customer Delivery Address:*\n` +
+      `• *Name:* ${finalOrder?.shippingAddress.fullName || address.fullName}\n` +
+      `• *Phone:* ${finalOrder?.shippingAddress.phone || address.phone}\n` +
+      `• *Address:* ${finalOrder?.shippingAddress.street || address.street}, ${finalOrder?.shippingAddress.city || address.city}\n\n` +
+      `Hi Lovina Team! I just placed this order on your website. Please confirm my order and courier dispatch! 🚚✨`
     );
 
     return (
@@ -207,6 +207,31 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBackToShop, onOrde
           <p style={{ margin: 0, color: '#333' }}><strong>Payment:</strong> {finalPayment}</p>
         </div>
 
+        {/* Urgent Action Callout */}
+        <div
+          style={{
+            backgroundColor: '#E8F5E9',
+            border: '1px solid #A5D6A7',
+            padding: '1rem',
+            borderRadius: '8px',
+            marginBottom: '1rem',
+            textAlign: 'left',
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: '0.75rem'
+          }}
+        >
+          <span style={{ fontSize: '1.4rem', lineHeight: 1 }}>📲</span>
+          <div>
+            <h5 style={{ margin: '0 0 0.25rem 0', color: '#1B5E20', fontSize: '0.88rem', fontWeight: 700 }}>
+              Final Step: Confirm Order on WhatsApp!
+            </h5>
+            <p style={{ margin: 0, color: '#2E7D32', fontSize: '0.78rem', lineHeight: 1.45 }}>
+              කරුණාකර ඔබගේ ඇණවුම තහවුරු කර පාර්සලය ඉක්මනින් Dispatch කරවා ගැනීමට පහත කොළ පැහැති WhatsApp බොත්තම ඔබා විස්තර එවන්න.
+            </p>
+          </div>
+        </div>
+
         {/* Instant WhatsApp Order Notification / Confirmation Button */}
         <a
           href={`https://wa.me/94712875731?text=${whatsappMessage}`}
@@ -218,22 +243,23 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBackToShop, onOrde
             justifyContent: 'center',
             gap: '0.65rem',
             width: '100%',
-            padding: '1rem',
+            padding: '1.05rem',
             backgroundColor: '#25D366',
             color: '#FFFFFF',
             borderRadius: '8px',
-            fontWeight: 700,
+            fontWeight: 800,
             fontSize: '1rem',
             textDecoration: 'none',
             marginBottom: '0.9rem',
-            boxShadow: '0 4px 15px rgba(37, 211, 102, 0.35)',
-            transition: 'all 0.2s ease'
+            boxShadow: '0 6px 20px rgba(37, 211, 102, 0.4)',
+            transition: 'all 0.2s ease',
+            letterSpacing: '0.02em'
           }}
         >
           <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
             <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.275.072.376-.044c.101-.116.433-.506.549-.68.116-.174.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.099.824zm-3.423-14.416c-6.627 0-12 5.373-12 12 0 2.158.572 4.184 1.574 5.938l-1.674 6.115 6.273-1.644c1.706.945 3.666 1.491 5.827 1.491 6.627 0 12-5.373 12-12s-5.373-12-12-12z" />
           </svg>
-          <span>Send Order Summary to WhatsApp (071 287 5731)</span>
+          <span>Confirm Order on WhatsApp (071 287 5731)</span>
         </a>
 
         {/* Customer Download / Print Official Invoice Receipt */}
