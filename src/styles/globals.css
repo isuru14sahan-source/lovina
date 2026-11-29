@@ -431,25 +431,29 @@ img {
   }
 }
 
-/* Print Styles for Official Invoice Receipts */
+/* Print Styles for Official Invoice Receipts & Courier Shipping Labels */
 @media print {
   body * {
     visibility: hidden !important;
   }
-  #printable-invoice, #printable-invoice * {
+  #printable-invoice, #printable-invoice *,
+  #printable-shipping-label, #printable-shipping-label * {
     visibility: visible !important;
   }
-  #printable-invoice {
+  #printable-invoice, #printable-shipping-label {
     position: absolute !important;
     left: 0 !important;
     top: 0 !important;
     width: 100% !important;
     margin: 0 !important;
-    padding: 24px !important;
+    padding: 20px !important;
     background: #FFFFFF !important;
     color: #121212 !important;
     box-shadow: none !important;
-    border: none !important;
+  }
+  #printable-shipping-label {
+    max-width: 480px !important;
+    border: 2px solid #000000 !important;
   }
 }
 

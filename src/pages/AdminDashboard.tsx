@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Product, Order, CategorySlug, MetalType, GemstoneType, HeroBannerConfig, DEFAULT_HERO_CONFIG } from '../types';
 import { INITIAL_ORDERS } from '../services/mockData';
-import { TrendingUp, Package, AlertTriangle, Plus, Shield, DollarSign, Layers, Lock, Trash2, Edit, Video, Database, Sparkles, Key, Mail, Eye, EyeOff, CheckCircle2, Menu, FileText } from 'lucide-react';
+import { TrendingUp, Package, AlertTriangle, Plus, Shield, DollarSign, Layers, Lock, Trash2, Edit, Video, Database, Sparkles, Key, Mail, Eye, EyeOff, CheckCircle2, Menu, FileText, Copy, Search, FileSpreadsheet, Tag } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 import { AdminSidebar } from '../components/admin/AdminSidebar';
@@ -11,6 +11,7 @@ import { AddProductModal } from '../components/admin/AddProductModal';
 import { HeroMediaModal } from '../components/admin/HeroMediaModal';
 import { GoogleAuthModal } from '../components/common/GoogleAuthModal';
 import { InvoiceModal } from '../components/common/InvoiceModal';
+import { ShippingLabelModal } from '../components/common/ShippingLabelModal';
 import { supabaseService } from '../services/supabaseService';
 
 interface AdminDashboardProps {
@@ -46,6 +47,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [showHeroModal, setShowHeroModal] = useState(false);
   const [editProduct, setEditProduct] = useState<Product | null>(null);
   const [selectedInvoiceOrder, setSelectedInvoiceOrder] = useState<Order | null>(null);
+  const [selectedShippingLabelOrder, setSelectedShippingLabelOrder] = useState<Order | null>(null);
+  const [orderSearchTerm, setOrderSearchTerm] = useState('');
+  const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | 'Processing' | 'Shipped' | 'Delivered' | 'Pending'>('all');
 
   // Sync real-time orders from Supabase
   useEffect(() => {
@@ -285,6 +289,53 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       }
     }
     showToast(`Order status updated to ${nextStatus}`, 'success');
+  };
+
+  const filteredOrders = orders.filter((o) => {
+    const matchesStatus = orderStatusFilter === 'all' || o.status === orderStatusFilter;
+    const q = orderSearchTerm.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      o.orderNumber.toLowerCase().includes(q) ||
+      (o.shippingAddress.fullName || '').toLowerCase().includes(q) ||
+      (o.shippingAddress.phone || '').toLowerCase().includes(q) ||
+      (o.shippingAddress.city || '').toLowerCase().includes(q) ||
+      (o.trackingNumber && o.trackingNumber.toLowerCase().includes(q));
+    return matchesStatus && matchesSearch;
+  });
+
+  const handleCopyCourier = (o: Order) => {
+    const codText = o.paymentMethod === 'card' ? 'PAID ONLINE (LKR 0)' : `LKR ${o.totalAmountLKR.toLocaleString()}`;
+    const text = `Name: ${o.shippingAddress.fullName} | Phone: ${o.shippingAddress.phone} | Address: ${o.shippingAddress.street}, ${o.shippingAddress.city} | COD: ${codText} | Waybill: ${o.trackingNumber || ''} | Ref: #${o.orderNumber}`;
+    navigator.clipboard.writeText(text);
+    showToast(`Copied courier dispatch details for #${o.orderNumber}!`, 'success');
+  };
+
+  const handleExportCSV = () => {
+    const headers = ['Order Number', 'Date', 'Customer Name', 'Phone', 'Street Address', 'City', 'Waybill ID', 'Total Amount (LKR)', 'Payment Method', 'Status'];
+    const rows = filteredOrders.map((o) => [
+      `"${o.orderNumber}"`,
+      `"${o.date}"`,
+      `"${(o.shippingAddress.fullName || '').replace(/"/g, '""')}"`,
+      `"${(o.shippingAddress.phone || '').replace(/"/g, '""')}"`,
+      `"${(o.shippingAddress.street || '').replace(/"/g, '""')}"`,
+      `"${(o.shippingAddress.city || '').replace(/"/g, '""')}"`,
+      `"${o.trackingNumber || ''}"`,
+      o.totalAmountLKR,
+      `"${o.paymentMethod === 'card' ? 'Online Bank Transfer' : 'Cash on Delivery (COD)'}"`,
+      `"${o.status}"`
+    ]);
+    const csvContent = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Lovina_Orders_${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('Orders exported to Excel / CSV successfully!', 'success');
   };
 
   const handleCreateProduct = (e: React.FormEvent) => {
@@ -547,24 +598,97 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         {/* Order Fulfillment Tab */}
         {activeTab === 'orders' && (
           <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E8E3D9', padding: '2rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
+            {/* Order Fulfillment Top Toolbar */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
               <div>
                 <h3 style={{ fontFamily: "'Cinzel', serif", fontSize: '1.4rem', margin: '0 0 0.3rem 0' }}>Order Dispatch & Cloud Logistics</h3>
                 <p style={{ fontSize: '0.8rem', color: '#6E6E6E', margin: 0 }}>Live customer orders synced in real-time with Supabase Cloud Database.</p>
               </div>
-              <button
-                onClick={async () => {
-                  if (supabaseService.isReady()) {
-                    const fresh = await supabaseService.getOrders();
-                    if (fresh) setOrders(fresh);
-                    showToast('Orders refreshed from Supabase Cloud', 'info');
-                  }
-                }}
-                className="btn-outline"
-                style={{ padding: '0.5rem 1rem', fontSize: '0.8rem' }}
-              >
-                Refresh Orders
-              </button>
+              <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                <button
+                  onClick={handleExportCSV}
+                  className="btn-outline"
+                  style={{
+                    padding: '0.5rem 0.95rem',
+                    fontSize: '0.8rem',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                    backgroundColor: '#FAF7F2',
+                    color: '#AA820A',
+                    borderColor: '#D4AF37'
+                  }}
+                  title="Export all orders to Excel / CSV format"
+                >
+                  <FileSpreadsheet size={15} />
+                  <span>Export to Excel / CSV</span>
+                </button>
+
+                <button
+                  onClick={async () => {
+                    if (supabaseService.isReady()) {
+                      const fresh = await supabaseService.getOrders();
+                      if (fresh) setOrders(fresh);
+                      showToast('Orders refreshed from Supabase Cloud', 'info');
+                    }
+                  }}
+                  className="btn-outline"
+                  style={{ padding: '0.5rem 1rem', fontSize: '0.8rem' }}
+                >
+                  Refresh Orders
+                </button>
+              </div>
+            </div>
+
+            {/* Quick Filter Tabs & Search Bar */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem', backgroundColor: '#FAF7F2', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #E8E3D9' }}>
+              {/* Status Filter Tabs */}
+              <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                {[
+                  { key: 'all' as const, label: `All Orders (${orders.length})` },
+                  { key: 'Processing' as const, label: `⏳ Processing (${orders.filter(o => o.status === 'Processing').length})` },
+                  { key: 'Shipped' as const, label: `🚚 Shipped (${orders.filter(o => o.status === 'Shipped').length})` },
+                  { key: 'Delivered' as const, label: `✅ Delivered (${orders.filter(o => o.status === 'Delivered').length})` }
+                ].map((tab) => (
+                  <button
+                    key={tab.key}
+                    onClick={() => setOrderStatusFilter(tab.key)}
+                    style={{
+                      padding: '0.35rem 0.8rem',
+                      borderRadius: '16px',
+                      fontSize: '0.75rem',
+                      fontWeight: orderStatusFilter === tab.key ? 700 : 500,
+                      backgroundColor: orderStatusFilter === tab.key ? '#121212' : '#FFFFFF',
+                      color: orderStatusFilter === tab.key ? '#D4AF37' : '#555555',
+                      border: orderStatusFilter === tab.key ? '1px solid #121212' : '1px solid #D5CEC2',
+                      cursor: 'pointer',
+                      transition: 'all 0.15s ease'
+                    }}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Real-time Order Search */}
+              <div style={{ position: 'relative', minWidth: '240px' }}>
+                <Search size={14} color="#888" style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }} />
+                <input
+                  type="text"
+                  placeholder="Search name, phone, order #..."
+                  value={orderSearchTerm}
+                  onChange={(e) => setOrderSearchTerm(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '0.4rem 0.75rem 0.4rem 2rem',
+                    fontSize: '0.78rem',
+                    borderRadius: '20px',
+                    border: '1px solid #D5CEC2',
+                    backgroundColor: '#FFFFFF',
+                    outline: 'none'
+                  }}
+                />
+              </div>
             </div>
 
             <div
@@ -592,10 +716,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {orders.map((o) => {
+                  {filteredOrders.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} style={{ padding: '3rem', textAlign: 'center', color: '#888' }}>
+                        No orders match the selected filter or search term.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredOrders.map((o) => {
                     const cleanPhone = (o.shippingAddress.phone || '').replace(/[^0-9]/g, '');
                     const waNum = cleanPhone.startsWith('0') ? '94' + cleanPhone.slice(1) : cleanPhone;
                     const waUrl = waNum ? `https://wa.me/${waNum}?text=${encodeURIComponent(`Hi ${o.shippingAddress.fullName}! This is Lovina Luxury Jewellery regarding your order #${o.orderNumber}.`)}` : '#';
+                    const dispatchWaUrl = waNum ? `https://wa.me/${waNum}?text=${encodeURIComponent(`Hi ${o.shippingAddress.fullName}! Your Lovina Luxury Jewellery parcel #${o.orderNumber} has been dispatched today! Tracking ID: ${o.trackingNumber || 'Pending'}. Expected delivery in 2-3 business days. Thank you for shopping with Lovina! 🚚✨`)}` : '#';
 
                     return (
                       <tr key={o.id} style={{ borderBottom: '1px solid #F0ECE1' }}>
@@ -669,8 +801,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             {o.shippingAddress.city}{o.shippingAddress.postalCode ? ` (${o.shippingAddress.postalCode})` : ''} • {o.shippingAddress.country || 'Sri Lanka'}
                           </div>
 
-                          {/* WhatsApp / Phone link */}
-                          <div style={{ marginTop: '5px' }}>
+                          {/* WhatsApp / Phone link & Dispatch WhatsApp */}
+                          <div style={{ marginTop: '5px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
                             <a
                               href={waUrl}
                               target="_blank"
@@ -686,11 +818,35 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 fontSize: '0.74rem',
                                 fontWeight: 600,
                                 textDecoration: 'none',
-                                border: '1px solid #A5D6A7'
+                                border: '1px solid #A5D6A7',
+                                width: 'fit-content'
                               }}
                               title="Chat with customer on WhatsApp"
                             >
                               <span>💬 {o.shippingAddress.phone}</span>
+                            </a>
+
+                            <a
+                              href={dispatchWaUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                padding: '2px 8px',
+                                backgroundColor: '#E3F2FD',
+                                color: '#1565C0',
+                                borderRadius: '12px',
+                                fontSize: '0.7rem',
+                                fontWeight: 600,
+                                textDecoration: 'none',
+                                border: '1px solid #BBDEFB',
+                                width: 'fit-content'
+                              }}
+                              title="Send pre-drafted courier dispatch update to customer via WhatsApp"
+                            >
+                              <span>🚚 Notify Dispatched</span>
                             </a>
                           </div>
                         </td>
@@ -729,13 +885,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           </span>
                         </td>
 
-                        {/* Actions (Update status + View Invoice) */}
-                        <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top' }}>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                        {/* Actions (Update status, Copy Courier, Shipping Label, View Invoice) */}
+                        <td style={{ padding: '0.85rem 1rem', verticalAlign: 'top', minWidth: '150px' }}>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                             <select
                               value={o.status}
                               onChange={(e) => handleUpdateOrderStatus(o.id, e.target.value as Order['status'])}
-                              style={{ padding: '0.35rem 0.6rem', fontSize: '0.78rem', borderRadius: '4px', border: '1px solid #D5CEC2', backgroundColor: '#FFFFFF', cursor: 'pointer' }}
+                              style={{ padding: '0.32rem 0.5rem', fontSize: '0.75rem', borderRadius: '4px', border: '1px solid #D5CEC2', backgroundColor: '#FFFFFF', cursor: 'pointer', fontWeight: 600 }}
                             >
                               <option value="Pending">Set Pending</option>
                               <option value="Processing">Set Processing</option>
@@ -744,12 +900,57 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               <option value="Cancelled">Set Cancelled</option>
                             </select>
 
+                            {/* 1-Click Copy Courier Details */}
+                            <button
+                              onClick={() => handleCopyCourier(o)}
+                              className="btn-outline"
+                              style={{
+                                padding: '0.3rem 0.5rem',
+                                fontSize: '0.72rem',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '4px',
+                                backgroundColor: '#FAF7F2',
+                                borderColor: '#AA820A',
+                                color: '#AA820A',
+                                width: '100%'
+                              }}
+                              title="Copy Customer Name, Phone, Address & COD Amount for Courier portal"
+                            >
+                              <Copy size={12} />
+                              <span>Copy Courier</span>
+                            </button>
+
+                            {/* Printable Parcel Shipping Label */}
+                            <button
+                              onClick={() => setSelectedShippingLabelOrder(o)}
+                              className="btn-outline"
+                              style={{
+                                padding: '0.3rem 0.5rem',
+                                fontSize: '0.72rem',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '4px',
+                                backgroundColor: '#FFFFFF',
+                                borderColor: '#121212',
+                                color: '#121212',
+                                width: '100%'
+                              }}
+                              title="Print A6 / 4x6 Courier Parcel Shipping Label Sticker"
+                            >
+                              <Tag size={12} />
+                              <span>Shipping Label</span>
+                            </button>
+
+                            {/* View Customer Invoice */}
                             <button
                               onClick={() => setSelectedInvoiceOrder(o)}
                               className="btn-outline"
                               style={{
-                                padding: '0.35rem 0.6rem',
-                                fontSize: '0.75rem',
+                                padding: '0.3rem 0.5rem',
+                                fontSize: '0.72rem',
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
@@ -758,7 +959,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               }}
                               title="View & Print Official Customer Invoice"
                             >
-                              <FileText size={13} />
+                              <FileText size={12} />
                               <span>View Invoice</span>
                             </button>
                           </div>
@@ -809,6 +1010,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           isOpen={true}
           onClose={() => setSelectedInvoiceOrder(null)}
           order={selectedInvoiceOrder}
+        />
+      )}
+
+      {/* Courier Parcel Shipping Label Modal */}
+      {selectedShippingLabelOrder && (
+        <ShippingLabelModal
+          isOpen={true}
+          onClose={() => setSelectedShippingLabelOrder(null)}
+          order={selectedShippingLabelOrder}
         />
       )}
     </div>
