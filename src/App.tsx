@@ -219,9 +219,12 @@ export const AppContent: React.FC = () => {
 
         {currentPage === 'checkout' && (
           <CheckoutPage
-            onBackToShop={() => setCurrentPage('shop')}
+            onBackToShop={() => {
+              setCurrentPage('shop');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             onOrderComplete={() => {
-              setCurrentPage('account');
+              setCurrentPage('shop');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           />
@@ -270,7 +273,12 @@ export const AppContent: React.FC = () => {
       )}
 
       {/* Cart Drawer Overlay */}
-      <CartDrawer onCheckout={() => setCurrentPage('checkout')} />
+      <CartDrawer
+        onCheckout={() => {
+          setCurrentPage('checkout');
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        }}
+      />
 
       {/* Wishlist Drawer Overlay */}
       <WishlistDrawer

@@ -32,6 +32,24 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBackToShop, onOrde
   const [placedOrderNumber, setPlacedOrderNumber] = useState('');
   const [placedTrackingNumber, setPlacedTrackingNumber] = useState('');
 
+  // Scroll to top immediately when Checkout page loads
+  React.useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+  }, []);
+
+  // When order is placed, immediately force scroll to top so user sees the confirmation card, not the footer
+  React.useEffect(() => {
+    if (orderConfirmed) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+      const timer = setTimeout(() => {
+        window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+        const el = document.getElementById('order-confirmation-top');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [orderConfirmed]);
+
   const handleFormChange = (field: keyof CustomerAddress, value: string) => {
     setAddress((prev) => ({ ...prev, [field]: value }));
   };
@@ -91,9 +109,10 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBackToShop, onOrde
     setPlacedOrderNumber(generatedOrderNum);
     setPlacedTrackingNumber(trackingNum);
     setIsSubmitting(false);
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
     setOrderConfirmed(true);
     clearCart();
-    showToast(`Order #${generatedOrderNum} saved to Supabase Cloud!`, 'success');
+    showToast(`Order #${generatedOrderNum} placed successfully!`, 'success');
   };
 
   if (orderConfirmed) {
@@ -124,7 +143,19 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBackToShop, onOrde
     );
 
     return (
-      <div style={{ maxWidth: '640px', margin: '4rem auto', padding: '3rem 2rem', backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E8E3D9', textAlign: 'center', boxShadow: '0 10px 30px rgba(0,0,0,0.08)' }}>
+      <div
+        id="order-confirmation-top"
+        style={{
+          maxWidth: '680px',
+          margin: '2rem auto 4rem',
+          padding: '3rem 2rem',
+          backgroundColor: '#FFFFFF',
+          borderRadius: '12px',
+          border: '1px solid #E8E3D9',
+          textAlign: 'center',
+          boxShadow: '0 10px 30px rgba(0,0,0,0.08)'
+        }}
+      >
         <div style={{ width: '72px', height: '72px', borderRadius: '50%', backgroundColor: '#FAF7F2', border: '2px solid #D4AF37', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem' }}>
           <CheckCircle2 size={40} color="#D4AF37" />
         </div>
